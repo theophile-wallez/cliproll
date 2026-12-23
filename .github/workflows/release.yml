@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_[0-9]*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          swift --version
+
+      - name: Check the tag matches the app version
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw Tools/Info.plist)
+          tag=${GITHUB_REF_NAME#v}
+          if [[ "$tag" != "$version" && "$tag" != "$version.0" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match CFBundleShortVersionString $version"
+            exit 1
+          fi
+
+      - name: Build universal app (arm64 + x86_64), ad-hoc signed
+        run: CLIPROLL_ARCHS="arm64 x86_64" bash build.sh
+
+      - name: Verify bundle
+        run: |
+          app=dist/ClipRoll.app
+          lipo "$app/Contents/MacOS/ClipRoll" -verify_arch arm64 x86_64
+          codesign --verify --strict --verbose=2 "$app"
+          codesign -dv "$app" 2>&1 | grep -q 'Signature=adhoc'
+
+      - name: Package
+        working-directory: dist
+        run: |
+          ditto -c -k --keepParent ClipRoll.app ClipRoll.zip
+          shasum -a 256 ClipRoll.zip > ClipRoll.zip.sha256
+          cat ClipRoll.zip.sha256
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          Universal build (Apple silicon and Intel) for macOS 26 or later.
+
+          Download `ClipRoll.zip`, unzip it and move `ClipRoll.app` to Applications.
+          The app is ad-hoc signed, not notarized, so macOS blocks the first launch. Either run
+          `xattr -dr com.apple.quarantine /Applications/ClipRoll.app` once, or open it, choose
+          **Done**, then **System Settings → Privacy & Security → Open Anyway**.
+          Check the download with `shasum -a 256 -c ClipRoll.zip.sha256`.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/ClipRoll.zip dist/ClipRoll.zip.sha256 \
+            --verify-tag --title "ClipRoll ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
