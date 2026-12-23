@@ -56,7 +56,7 @@ ClipRoll accepts plain text up to 1 MiB, common bitmaps and single local image f
 
 ## Build and test
 
-Use Swift 6 and a macOS 26 or newer SDK (Xcode or the Command Line Tools). SwiftPM resolves the pinned [libwebp package](https://github.com/SDWebImage/libwebp-Xcode/tree/1.6.0) for in-memory WebP encoding. Its license and patent notices are bundled. The ALT Mistral typeface is used when installed; otherwise the system font is used.
+Building needs the macOS 27 SDK: Xcode 27 or its Command Line Tools (Swift 6.4). The app it builds runs on macOS 26 or later. SwiftPM resolves the pinned [libwebp package](https://github.com/SDWebImage/libwebp-Xcode/tree/1.6.0) for in-memory WebP encoding. Its license and patent notices are bundled. The ALT Mistral typeface is used when installed; otherwise the system font is used.
 
 ```sh
 git clone https://github.com/theophile-wallez/cliproll.git && cd cliproll

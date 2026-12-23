@@ -9,7 +9,8 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest
+    # The sources need the macOS 27 SDK (Xcode 27, Swift 6.4); macos-latest still defaults to Xcode 26.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v5
 
